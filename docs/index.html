@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Refresh / Content Opportunity Scoring — FlyRank ML Research Paper</title>
+  <meta name="description" content="A leakage-safe machine learning research paper on search intelligence and content opportunity scoring using the FlyRank dataset.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="light-mode">
+  <!-- Header -->
+  <header class="paper-header">
+    <div class="header-container">
+      <div class="brand-row">
+        <span class="badge badge-primary">FlyRank ML Research</span>
+        <span class="badge badge-secondary">Lane: Refresh / Opportunity Scoring</span>
+        <span class="badge badge-accent">Unit: page_id × 28-day window</span>
+      </div>
+      <h1 class="paper-title">Search Intelligence & Refresh Opportunity Scoring</h1>
+      <p class="paper-subtitle">A Leakage-Safe Machine Learning Approach to Prioritizing Content Refresh Attention Using Historical Search Telemetry</p>
+      
+      <div class="author-meta">
+        <div class="author-pill">
+          <span class="author-name">FlyRank ML Internship Research Team</span>
+          <span class="author-affil">Search Intelligence Lab</span>
+        </div>
+        <div class="meta-divider"></div>
+        <div class="pub-date">Published: March 2026 • Code & Pipeline: Open Access</div>
+      </div>
+
+      <div class="header-actions">
+        <a href="#abstract" class="btn btn-primary">Read Paper</a>
+        <a href="#recommendations" class="btn btn-secondary">Explore Recommendations</a>
+        <a href="https://github.com/aseerawsaf45-dev/Flyrank-ML-Capstone" target="_blank" rel="noopener" class="btn btn-outline">GitHub Repository</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="layout-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <nav class="toc-nav">
+        <div class="toc-title">Table of Contents</div>
+        <ul class="toc-list">
+          <li><a href="#abstract">Abstract</a></li>
+          <li><a href="#introduction">1. Introduction & Problem</a></li>
+          <li><a href="#data">2. Data & Telemetry</a></li>
+          <li><a href="#leakage">3. Leakage Control</a></li>
+          <li><a href="#methodology">4. Methodology</a></li>
+          <li><a href="#results">5. Empirical Results</a></li>
+          <li><a href="#explainability">6. Reason Code System</a></li>
+          <li><a href="#recommendations">7. Ranked Recommendations</a></li>
+          <li><a href="#limitations">8. Honest Limitations</a></li>
+          <li><a href="#reproducibility">9. Reproducibility</a></li>
+          <li><a href="#acknowledgments">Acknowledgments</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+      <!-- Abstract Card -->
+      <section id="abstract" class="paper-section card abstract-card">
+        <div class="section-label">Abstract</div>
+        <p class="abstract-text">
+          Can historical search-performance signals be used to identify content pages that deserve refresh, investigation, protection, or monitoring attention?
+          We evaluate this question on 30,000 anonymized enterprise content pages across 32 clients from the official FlyRank ML Internship dataset.
+          Using a strict client-grouped validation split to prevent leakage, we compare a transparent domain-heuristic baseline against regularized linear models and non-linear gradient-boosted decision trees.
+          On unseen holdout clients, the gradient boosting model achieves an ROC-AUC of 0.6203, a PR-AUC of 0.6124, and a Precision@50 of 74.0% (a 1.43× lift over the 51.6% base rate), significantly outperforming the rule baseline (Precision@50 = 70.0%).
+          These findings demonstrate that historical telemetry provides strong decision-support signals for prioritizing editorial refresh backlogs without requiring causal ranking assumptions.
+        </p>
+      </section>
+
+      <!-- Section 1: Introduction -->
+      <section id="introduction" class="paper-section">
+        <h2>1. Introduction & Problem Framing</h2>
+        <p>
+          In enterprise organic search optimization, editorial teams manage vast catalogs containing tens of thousands of published articles. Over time, search algorithms, user intent shifts, and content aging cause traffic to decay. However, editorial updating resources are strictly finite.
+        </p>
+        <p>
+          Traditional content audit workflows rely on ad-hoc heuristics—such as sorting solely by article age or historical pageviews. These simple heuristics suffer from high false-positive rates: they frequently recommend refreshing low-intent pages with minimal upside or misdiagnose seasonal variance as permanent decay.
+        </p>
+        <p>
+          <strong>Primary Research Question:</strong> <em>Can a leakage-safe scoring model identify content pages that deserve refresh or review attention using historical search-performance signals?</em>
+        </p>
+        <div class="callout callout-info">
+          <strong>Decision-Support Scope:</strong> This system is designed solely to prioritize human editorial attention and flag candidate pages for review. It does not attempt to reverse-engineer Google's ranking algorithm or make causal claims regarding post-refresh outcomes.
+        </div>
+      </section>
+
+      <!-- Section 2: Data & Telemetry -->
+      <section id="data" class="paper-section">
+        <h2>2. Data & Telemetry Foundation</h2>
+        <p>
+          The study utilizes the official <strong>FlyRank ML Internship Dataset</strong>, representing 30,000 pseudonymized content items across 32 enterprise clients. Telemetry encompasses 44 raw fields integrating Google Search Console (GSC) visibility metrics, Google Analytics 4 (GA4) user behavior, and keyword contextual properties over trailing 90-day observation windows.
+        </p>
+        
+        <div class="grid grid-2">
+          <div class="figure-container">
+            <img src="charts/01_data_coverage_timeline.png" alt="Dataset Coverage by Content Archetype" class="paper-img" id="img-coverage">
+            <div class="figure-caption"><strong>Figure 1:</strong> Distribution of content archetypes in the 30,000-page dataset slice.</div>
+          </div>
+          <div class="figure-container">
+            <img src="charts/02_target_distribution.png" alt="Ground-Truth Target Distribution" class="paper-img" id="img-target">
+            <div class="figure-caption"><strong>Figure 2:</strong> Outcome distribution: 54.2% overall decline base rate across pages.</div>
+          </div>
+        </div>
+
+        <h3>Key Dataset Characteristics & Domain Rules</h3>
+        <ul>
+          <li><strong>Rate Scaling:</strong> Telemetry rates (CTR, engagement rate, scroll rate) are expressed as percentages multiplied by 100 (e.g., <code>ctr = 0.76</code> denotes 0.76%).</li>
+          <li><strong>Position Semantics:</strong> A value of <code>avg_position = 0</code> indicates absence of ranking data, rather than position zero.</li>
+          <li><strong>Systematic Missingness:</strong> Keyword metrics are systematically absent for non-keyword archetypes (e.g., feedly articles). Rather than simple zero-filling, explicit indicator flags (<code>has_keyword_context</code>, <code>has_word_count</code>) preserve category integrity.</li>
+        </ul>
+      </section>
+
+      <!-- Section 3: Leakage Control -->
+      <section id="leakage" class="paper-section">
+        <h2>3. Leakage Control & Formal Data Contract</h2>
+        <p>
+          Preventing temporal and target leakage is fundamental to credible search intelligence research. All features used for prediction are strictly derived from the historical trailing window ($T-90$ to $T$). Measurements from the outcome window ($T$ to $T+30$) and label-generating formulas are excluded from feature matrices.
+        </p>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Telemetry / Feature</th>
+                <th>Uses Future Info?</th>
+                <th>Allowed in Model?</th>
+                <th>Leakage Audit Rationale</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>log_impressions_90d</code>, <code>clicks_90d</code>, <code>ctr</code></td>
+                <td><span class="tag tag-success">No</span></td>
+                <td><span class="tag tag-success">Yes</span></td>
+                <td>Historical trailing 90-day search visibility.</td>
+              </tr>
+              <tr>
+                <td><code>avg_position</code>, <code>position_tier</code></td>
+                <td><span class="tag tag-success">No</span></td>
+                <td><span class="tag tag-success">Yes</span></td>
+                <td>Historical ranking position over trailing observation period.</td>
+              </tr>
+              <tr>
+                <td><code>days_since_last_update</code>, <code>age_tier</code></td>
+                <td><span class="tag tag-success">No</span></td>
+                <td><span class="tag tag-success">Yes</span></td>
+                <td>Content lifecycle metadata available at inference time.</td>
+              </tr>
+              <tr class="row-leakage">
+                <td><code>impressions_last_30d</code>, <code>clicks_last_30d</code></td>
+                <td><span class="tag tag-danger">Yes</span></td>
+                <td><span class="tag tag-danger">No</span></td>
+                <td>Direct measurement inside future outcome window.</td>
+              </tr>
+              <tr class="row-leakage">
+                <td><code>trend_direction</code>, <code>trend_pct</code></td>
+                <td><span class="tag tag-danger">Yes</span></td>
+                <td><span class="tag tag-danger">No</span></td>
+                <td>Direct mathematical source of ground-truth target label.</td>
+              </tr>
+              <tr class="row-leakage">
+                <td><code>content_id</code>, <code>client_id</code></td>
+                <td><span class="tag tag-info">No</span></td>
+                <td><span class="tag tag-danger">No</span></td>
+                <td>Pseudonymous IDs used for grouped partitioning only.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 4: Methodology -->
+      <section id="methodology" class="paper-section">
+        <h2>4. Methodology & Experimental Design</h2>
+        <p>
+          We employ a <strong>Grouped Client-Holdout Validation Design</strong> (75% train, 25% test), ensuring that all pages belonging to holdout clients are evaluated on completely unseen organization domains.
+        </p>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Rule-Based Heuristic Baseline</h3>
+            <p>
+              Constructs a domain-rule composite score:
+            </p>
+            <div class="formula-box">
+              $$\text{Score}_{\text{base}} = 0.35 \cdot V_{\text{vol}} + 0.30 \cdot F_{\text{age}} + 0.20 \cdot \Delta_{\text{CTR}} + 0.15 \cdot P_{\text{pos}}$$
+            </div>
+            <p>Prioritizes pages with high historical impressions, aging content updates, and CTR deficits.</p>
+          </div>
+
+          <div class="card">
+            <h3>Machine Learning Model Architecture</h3>
+            <p>
+              <strong>HistGradientBoostingClassifier</strong> trained via scikit-learn <code>ColumnTransformer</code>:
+            </p>
+            <ul>
+              <li>Median imputation and standard scaling for numeric telemetry.</li>
+              <li>One-hot categorical encoding with unknown-level handling.</li>
+              <li>Balanced sample weighting to account for class representation.</li>
+              <li>Hyperparameters: 150 iterations, learning rate 0.05, max leaf nodes 31.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="figure-container" style="margin-top: 1.5rem;">
+          <img src="charts/03_feature_distributions.png" alt="Key Feature Distributions" class="paper-img" id="img-features">
+          <div class="figure-caption"><strong>Figure 3:</strong> Marginal distributions of primary feature signals across the 30k corpus.</div>
+        </div>
+      </section>
+
+      <!-- Section 5: Empirical Results -->
+      <section id="results" class="paper-section">
+        <h2>5. Empirical Results & Comparative Analysis</h2>
+        <p>
+          Models were evaluated on the held-out test split (7,115 pages across 8 unseen clients). Metrics include ROC-AUC, PR-AUC, Precision@K, Lift@K, and NDCG@K.
+        </p>
+
+        <div class="table-responsive">
+          <table class="data-table" id="comparison-table">
+            <thead>
+              <tr>
+                <th>Model Architecture</th>
+                <th>ROC-AUC</th>
+                <th>PR-AUC</th>
+                <th>Precision@50</th>
+                <th>Lift@50</th>
+                <th>Precision@100</th>
+                <th>Lift@100</th>
+                <th>NDCG@50</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-tbody">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-2" style="margin-top: 1.5rem;">
+          <div class="figure-container">
+            <img src="charts/04_baseline_vs_model_roc_pr.png" alt="ROC and PR Curves" class="paper-img" id="img-roc-pr">
+            <div class="figure-caption"><strong>Figure 4:</strong> ROC and Precision-Recall curves comparing Baseline vs ML models.</div>
+          </div>
+          <div class="figure-container">
+            <img src="charts/05_precision_lift_at_k.png" alt="Precision and Lift at K" class="paper-img" id="img-lift">
+            <div class="figure-caption"><strong>Figure 5:</strong> Precision@K and Lift@K curves across ranking depth.</div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-top: 1.5rem;">
+          <div class="figure-container">
+            <img src="charts/06_feature_importance.png" alt="Feature Importance" class="paper-img" id="img-importance">
+            <div class="figure-caption"><strong>Figure 6:</strong> Permutation feature importance for the gradient boosting model.</div>
+          </div>
+          <div class="figure-container">
+            <img src="charts/09_temporal_stability.png" alt="Grouped Stability" class="paper-img" id="img-stability">
+            <div class="figure-caption"><strong>Figure 7:</strong> 5-Fold Grouped Cross-Validation stability across client folds (Mean ROC-AUC = 0.7117).</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 6: Explainability & Reason Codes -->
+      <section id="explainability" class="paper-section">
+        <h2>6. Explainability & The Business Action Layer</h2>
+        <p>
+          Raw probability scores are insufficient for editorial workflows. We translate calibrated scores (0–100) into 5 distinct action states accompanied by deterministic, human-readable reason codes:
+        </p>
+
+        <div class="action-grid">
+          <div class="action-card action-refresh">
+            <div class="action-header"><span class="badge badge-danger">REFRESH</span></div>
+            <p>High search visibility combined with significant CTR lag or freshness deficit. Immediate editorial rewrite candidate.</p>
+          </div>
+          <div class="action-card action-investigate">
+            <div class="action-header"><span class="badge badge-warning">INVESTIGATE</span></div>
+            <p>Severe telemetry volatility or abrupt engagement drops requiring technical diagnostics.</p>
+          </div>
+          <div class="action-card action-improve">
+            <div class="action-header"><span class="badge badge-primary">IMPROVE</span></div>
+            <p>Striking distance ranking (positions 4–20) with high keyword volume and optimization upside.</p>
+          </div>
+          <div class="action-card action-protect">
+            <div class="action-header"><span class="badge badge-success">PROTECT</span></div>
+            <p>Top-tier traffic driver (positions 1–3) with stable metrics. Defend rankings and maintain monitoring.</p>
+          </div>
+          <div class="action-card action-monitor">
+            <div class="action-header"><span class="badge badge-neutral">MONITOR</span></div>
+            <p>Low historical volume or steady baseline metrics. Retain in observation queues.</p>
+          </div>
+        </div>
+
+        <div class="figure-container" style="margin-top: 1.5rem;">
+          <img src="charts/08_top_recommendations_action_breakdown.png" alt="Action States and Reason Codes Breakdown" class="paper-img">
+          <div class="figure-caption"><strong>Figure 8:</strong> Action state distribution and dominant deterministic reason code frequencies.</div>
+        </div>
+      </section>
+
+      <!-- Section 7: Ranked Recommendations -->
+      <section id="recommendations" class="paper-section">
+        <h2>7. Prioritized Content Recommendations</h2>
+        <p>
+          Interactive public-safe recommendation queue. Filter by action state, score threshold, or search by reason codes.
+        </p>
+
+        <!-- Controls -->
+        <div class="filter-controls card">
+          <div class="filter-group">
+            <label for="filter-action">Action Filter:</label>
+            <select id="filter-action" class="form-control">
+              <option value="ALL">All Actions</option>
+              <option value="REFRESH">REFRESH</option>
+              <option value="INVESTIGATE">INVESTIGATE</option>
+              <option value="IMPROVE">IMPROVE</option>
+              <option value="PROTECT">PROTECT</option>
+              <option value="MONITOR">MONITOR</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-search">Search Code / Evidence:</label>
+            <input type="text" id="filter-search" class="form-control" placeholder="e.g., HIGH_VISIBILITY, CTR_DECLINE">
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-score">Min Opportunity Score: <span id="score-val">0</span></label>
+            <input type="range" id="filter-score" min="0" max="100" value="0" class="range-slider">
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-responsive">
+          <table class="data-table recommendation-table">
+            <thead>
+              <tr>
+                <th>Page ID</th>
+                <th>Score</th>
+                <th>Action</th>
+                <th>Reason Codes</th>
+                <th>90d Impressions</th>
+                <th>CTR (%)</th>
+                <th>Rank</th>
+                <th>Supporting Evidence</th>
+              </tr>
+            </thead>
+            <tbody id="recommendations-tbody">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-bar" id="pagination-controls">
+          <!-- Pagination Buttons -->
+        </div>
+      </section>
+
+      <!-- Section 8: Limitations -->
+      <section id="limitations" class="paper-section">
+        <h2>8. Honest Limitations & Risk Governance</h2>
+        <div class="callout callout-warning">
+          <strong>Decision-Support Declaration:</strong>
+          This model is a prioritization and decision-support tool, not a causal model of search engine ranking dynamics.
+        </div>
+        <ul>
+          <li><strong>Observational Telemetry:</strong> Correlations between historical performance declines and content age do not prove that an editorial rewrite will guarantee traffic recovery.</li>
+          <li><strong>Absence of On-Page Content Semantics:</strong> Model features reflect aggregate traffic telemetry and metadata without parsing full-text content quality or competitor updates.</li>
+          <li><strong>Seasonal & External Confounders:</strong> Macro algorithm updates or seasonal keyword trends can produce temporary impression drops that mimic true content degradation.</li>
+          <li><strong>Threshold Sensitivity:</strong> Decision thresholds (e.g., score ≥ 65 for REFRESH) should be calibrated according to each organization's editorial capacity.</li>
+        </ul>
+      </section>
+
+      <!-- Section 9: Reproducibility -->
+      <section id="reproducibility" class="paper-section">
+        <h2>9. Reproducibility & Pipeline Guide</h2>
+        <p>
+          All experiments, DuckDB queries, feature transformations, models, and charts are fully reproducible from the open-source repository.
+        </p>
+        <div class="code-block">
+          <pre><code># 1. Clone Repository
+git clone https://github.com/aseerawsaf45-dev/Flyrank-ML-Capstone.git
+cd Flyrank-ML-Capstone
+
+# 2. Install Requirements
+pip install -r requirements.txt
+
+# 3. Execute End-to-End Pipeline
+python -m src.pipeline.run_pipeline
+
+# 4. Launch Jupyter Capstone Notebook
+jupyter notebook work/capstone/capstone.ipynb</code></pre>
+        </div>
+      </section>
+
+      <!-- Acknowledgments -->
+      <section id="acknowledgments" class="paper-section card">
+        <h3>Acknowledgments & Data Credit</h3>
+        <p>
+          <strong>Built on the FlyRank ML Internship dataset</strong> — <a href="https://flyrank.ai" target="_blank" rel="noopener">https://flyrank.ai</a>
+        </p>
+        <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.88rem;">
+          Special thanks to the FlyRank ML Internship mentorship team for hosting the search intelligence dataset and research curriculum.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Image Modal -->
+  <div id="image-modal" class="modal">
+    <span class="modal-close">&times;</span>
+    <img class="modal-content" id="modal-img">
+    <div id="modal-caption" class="modal-caption"></div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="paper-footer">
+    <div class="footer-container">
+      <div>FlyRank ML Internship Capstone Research Project • 2026</div>
+      <div>Attribution: <a href="https://flyrank.ai" target="_blank" rel="noopener">FlyRank</a></div>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

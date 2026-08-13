@@ -1,0 +1,4 @@
+Experiment ID,Model,Split,ROC-AUC,PR-AUC,Precision@50,Lift@50,Notes
+EXP-001,Rule-Based Baseline,Client-Holdout (25%),0.5344,0.5565,0.7,1.36,"Domain-heuristic composite based on log impressions, freshness, and CTR gap"
+EXP-002,Logistic Regression (L2),Client-Holdout (25%),0.6116,0.6052,0.7,1.36,Linear model with standard scaling and one-hot encoding
+EXP-003,HistGradientBoosting (Final),Client-Holdout (25%),0.6203,0.6124,0.74,1.43,Non-linear gradient boosting capturing complex interactions between position & volume
